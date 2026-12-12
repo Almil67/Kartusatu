@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#062a1c">
-<title>Kartu Satu v3.1</title>
+<title>Kartu Satu v3.3</title>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -64,7 +64,7 @@ body[data-scr="s-game"] #clock{visibility:visible}
 <header id="topbar">
   <div class="grp"><button id="b-mic" aria-pressed="false"></button><button id="b-chat" aria-label="Chat">💬<span id="unread"></span></button></div>
   <div class="sp"></div><div id="clock" aria-live="off">⏱ 0:00</div><div class="sp"></div>
-  <div class="grp"><button id="b-lang" aria-label="Language">🌐</button><button id="mute" aria-label="Sound">🔊</button></div>
+  <div class="grp"><button id="b-lang" aria-label="Language">🌐</button><button id="b-ann" aria-label="Announcer">📢</button><button id="mute" aria-label="Sound">🔊</button></div>
 </header>
 
 <style>
@@ -78,7 +78,7 @@ body[data-scr="s-game"] #clock{visibility:visible}
 <section class="scr on" id="s-name"><div class="mid">
   <div class="fan" id="fan"></div>
   <h1 class="logo">Kartu Satu</h1>
-  <p class="tag small" style="margin:0">♠ ♥ ♦ ♣ · v3.1</p>
+  <p class="tag small" style="margin:0">♠ ♥ ♦ ♣ · v3.3</p>
   <div class="panel" style="display:grid;gap:14px">
     <label for="nm" class="big" style="font-size:24px" data-t="writeName">Write your name</label>
     <input id="nm" maxlength="16" data-tp="namePh" autocomplete="off" style="text-align:center">
@@ -105,6 +105,7 @@ body[data-scr="s-game"] #clock{visibility:visible}
   <div class="row"><button class="alt" id="b-shop" style="flex:1">🛒 <span data-t="shop"></span></button><button class="alt" id="b-ach" style="flex:1">🏅 <span data-t="ach"></span></button></div>
   <div class="panel menu">
     <button id="b-create" class="hero" data-t="createLobby"></button>
+    <button id="b-browse" class="alt">🌍 <span data-t="browse"></span></button>
     <div class="or">kode</div>
     <div class="join"><input id="code" maxlength="6" data-tp="codePh"><button id="b-join" class="alt" data-t="join"></button></div>
     <div class="or">bot</div>
@@ -112,7 +113,7 @@ body[data-scr="s-game"] #clock{visibility:visible}
   </div>
   <p class="small" id="net"></p>
   <button id="b-rename" class="alt" style="justify-self:center;min-height:40px;font-size:14px" data-t="rename"></button>
-  <p class="small" style="opacity:.6">Kartu Satu v3.1</p>
+  <p class="small" style="opacity:.6">Kartu Satu v3.3</p>
 </div></section>
 
 <style>
@@ -137,6 +138,7 @@ body[data-scr="s-game"] #clock{visibility:visible}
 .cnt button{min-width:52px;font-size:22px}
 #l-host{display:grid;gap:10px;text-align:left}
 #l-sp{justify-self:stretch}
+input[type=range]{min-height:0;padding:0;border:0;background:none;accent-color:var(--acc);width:100%;height:32px}
 .sticky{display:grid;gap:8px}
 #b-start{min-height:58px;font-size:20px}
 </style>
@@ -154,6 +156,12 @@ body[data-scr="s-game"] #clock{visibility:visible}
     <p class="lbl" data-t="botDiff"></p>
     <div class="modes" id="l-diff"></div>
     <button class="alt" id="l-sp"></button>
+    <p class="lbl" data-t="startCards"></p>
+    <div class="cnt"><button class="alt" id="st-m">−</button><b id="st-n">7</b><button class="alt" id="st-p">+</button></div>
+    <input type="range" id="st-r" min="1" max="100" value="7">
+    <p class="lbl">🔒 / 🌍</p>
+    <div class="modes" id="l-vis" style="grid-template-columns:1fr 1fr"></div>
+    <p class="small" id="l-visd" style="margin:0;text-align:left"></p>
     <p class="lbl" data-t="botCount"></p>
     <div class="cnt"><button class="alt" id="bot-m" aria-label="−">−</button><b id="bot-n">0</b><button class="alt" id="bot-p" aria-label="+">+</button></div>
   </div>
@@ -216,6 +224,8 @@ body.ccw #ring svg{animation-direction:reverse}
 #hand .card:not(.ok){filter:brightness(.7) saturate(.8)}
 #hand .card.nw{animation:pop .4s ease-out both}
 body.shake #s-game{animation:shake .45s}
+body.flash::after{content:"";position:fixed;inset:0;z-index:20;pointer-events:none;background:radial-gradient(circle,#fff,#ffb703 30%,#e5393500 70%);animation:flash .5s ease-out forwards}
+@keyframes flash{from{opacity:1}to{opacity:0}}
 </style>
 <section class="scr" id="s-game">
   <div id="opp"></div>
@@ -332,7 +342,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 /* ---------- bahasa ---------- */
-const STR={"id": {"writeName": "Tulis namamu", "namePh": "Nama kamu", "enter": "Masuk", "hello": "Halo, {n}!", "createLobby": "Buat lobby (main online)", "codePh": "Kode lobby", "join": "Gabung", "vsBot": "Main sendiri vs bot", "netCheck": "Memeriksa koneksi online…", "netOk": "Online siap ✔", "netNo": "Mode online belum tersedia di sini. Kamu tetap bisa main vs bot.", "rename": "Ganti nama", "lobbyCode": "Kode lobby", "makeInvite": "Buat link undangan", "copyLink": "Salin link", "copied": "Tersalin ✔", "sendLink": "Kirim link ini ke temanmu.", "gameMode": "Mode permainan", "botDiff": "Tingkat kesulitan bot", "botCount": "Jumlah bot", "startGame": "Mulai main", "leaveLobby": "Keluar lobby", "needTwo": "Butuh minimal 2 pemain (teman atau bot).", "waitHost": "Menunggu host memulai…", "modeIs": "Mode: {m}", "you": "(kamu)", "host": "host", "color": "Warna:", "dir": "Arah:", "draw": "AMBIL", "pass": "Lewati", "satu": "SATU!", "cards": "{k} kartu", "out": "tersingkir", "yourTurn": "Giliran kamu!", "turnOf": "Giliran {n}", "thinking": "mikir", "botLbl": "bot {d}", "vsBotTitle": "Main vs bot", "howManyBots": "Berapa bot?", "start": "Mulai", "cancel": "Batal", "pickColor": "Pilih warna", "wins": "{n} menang!", "again": "Main lagi", "toMenu": "Ke menu", "waitHostShort": "Menunggu host…", "sameQ": "Kamu punya {k} kartu {c} yang sama. Mainkan berapa?", "playK": "Main {k}", "m_classic": "Klasik", "m_flip": "Flip", "m_nm": "No Mercy", "d_mudah": "Mudah", "d_normal": "Normal", "d_sulit": "Sulit", "md_classic": "Aturan biasa: +2, +4, Skip, Reverse, Wild. Kartu angka yang sama boleh dimainkan sekaligus.", "md_flip": "Kartu FLIP membalik semua kartu ke sisi gelap: +5, Skip Semua, Wild Ambil Warna!", "md_nm": "No Mercy: +2/+4/+6/+10 bisa ditumpuk, Skip Semua, Buang Semua, Roulette, 7 tukar, 0 putar. 300 kartu = tersingkir!", "col_r": "Merah", "col_y": "Kuning", "col_g": "Hijau", "col_b": "Biru", "col_p": "Pink", "col_t": "Toska", "col_o": "Oranye", "col_v": "Ungu", "wild": "Wild", "e_fail": "Gagal kirim, coba lagi", "e_create": "Tidak bisa membuat lobby", "e_notfound": "Lobby tidak ditemukan. Cek lagi kodenya, dan pastikan host masih membuka game.", "e_join": "Tidak bisa bergabung", "e_code": "Kode lobby harus 6 huruf", "e_start": "Gagal memulai", "b_skip": "SKIP!", "b_skipall": "SKIP SEMUA!", "b_rev": "BALIK!", "b_discard": "BUANG SEMUA!", "b_roulette": "ROULETTE!", "b_drawcol": "AMBIL WARNA!", "b_flip": "FLIP!", "b_swap": "TUKAR!", "b_rotate": "PUTAR!", "b_win": "MENANG!", "b_youout": "KAMU TERSINGKIR!", "b_out": "{n} TERSINGKIR!", "b_forgot": "LUPA SATU! +2", "b_combo": "COMBO x{k}!", "l_start": "Mode {m} dimulai!", "l_play": "{n} main {c}", "l_multi": "{n} main {k} kartu {c} sekaligus", "l_toColor": "→ {c}", "l_discard": "buang {k} kartu {c} lagi", "l_swap": "tukar kartu dengan {n}!", "l_rotate": "semua kartu diputar!", "l_satu": "SATU!", "l_win": "{n} MENANG!", "l_flip": "SEMUA KARTU DIBALIK!", "l_skip": "giliran berikutnya dilewati", "l_skipall": "semua dilewati, main lagi!", "l_rev": "arah dibalik", "l_stack": "tumpukan jadi +{k} untuk {n}!", "l_takes": "{n} ambil {k}", "l_roulette": "{n} buka kartu sampai {c}: +{k}!", "l_drawcol": "{n} ambil sampai dapat {c}: +{k}!", "l_out": "{n} TERSINGKIR ({k}+ kartu)!", "l_hit": "{n} kena +{k}!", "l_drew": "{n} ambil {k} kartu", "l_drewpass": "{n} ambil {k} kartu, lalu lewat", "l_pass": "{n} lewat", "l_forgot": "{n} lupa bilang SATU! Ambil 2 kartu", "lang": "Bahasa", "langOther": "Bahasa lain (ketik nama bahasa)", "langGo": "Terjemahkan", "langWait": "Menerjemahkan ke {n}…", "langFail": "Gagal menerjemahkan. Coba lagi nanti.", "langNoAi": "Terjemahan otomatis tidak tersedia di sini.", "close": "Tutup", "special": "Kartu spesial", "on": "NYALA", "off": "MATI", "md_special": "Tambah kartu +16, +32, Lihat Semua Kartu, Swap Card, Give Card, dan Drop Anything ke dek. Pegang 300+ kartu = tersingkir!", "sp_L": "Lihat Semua Kartu", "sp_Y": "Swap Card", "sp_B": "Give Card", "swapWho": "Tukar kartu dengan siapa?", "giveWhat": "Pilih kartu yang kamu mau", "l_peek": "{n} melihat semua kartu!", "l_swapw": "{n} menukar kartu dengan {o}!", "l_give": "{n} mengambil kartu {c}!", "b_peek": "LIHAT SEMUA!", "b_swapc": "SWAP!", "b_give": "GIVE CARD!", "playTime": "Waktu main: {t}", "peekNote": "👁 Kamu bisa lihat semua kartu ({k} dtk)", "voiceOn": "🎤 Suara NYALA", "voiceOff": "🎤 Suara MATI", "voiceErr": "Mikrofon tidak bisa dipakai. Cek izin mikrofon di browser.", "voiceTalk": "🎤 Suaramu terkirim ke semua pemain", "voiceHttps": "Mikrofon diblokir di sini. Voice hanya jalan kalau game dibuka dari website (https), bukan dari file atau pratinjau.", "voiceDenied": "Izin mikrofon ditolak. Buka pengaturan situs di browser, lalu izinkan Mikrofon.", "connecting": "Menyambung ke lobby {k}…", "e_dead": "Lobby ini sudah tutup (host keluar atau menutup game).", "e_net": "Tidak bisa tersambung ke server game. Cek internetmu lalu coba lagi.", "chat": "Chat", "chatPh": "Tulis pesan…", "send": "Kirim", "chatEmpty": "Belum ada pesan. Sapa temanmu! 👋", "l_place": "{n} jadi JUARA {k}! 🏆", "b_place": "JUARA {k}!", "sp_U": "Drop Anything", "l_drop": "{n} membuang {k} kartu bebas!", "b_drop": "DROP ANYTHING!", "dropPick": "Pilih sampai 5 kartu apa saja untuk dibuang", "dropGo": "Buang {k} kartu", "standings": "Hasil Akhir", "rankLbl": "Juara {k}", "youPlaced": "Kamu JUARA {k}! 🎉 (menonton)", "outLbl": "Tersingkir", "music": "Musik", "shop": "Toko", "ach": "Prestasi", "lvl": "Lv {k}", "buy": "Beli", "equip": "Pakai", "equipped": "Dipakai", "noCoins": "Koin kamu belum cukup!", "t_backs": "Kartu", "t_themes": "Meja", "t_avatars": "Avatar", "reward": "+{k} 🪙  +{k} XP", "levelUp": "NAIK LEVEL {k}!", "achGot": "🏅 Prestasi: {n} (+{k} 🪙)", "free": "Gratis", "emote": "Emote", "a_first": "Pemula", "ad_first": "Selesaikan 1 permainan", "a_win1": "Juara Pertama", "ad_win1": "Jadi Juara 1 sekali", "a_win5": "Sang Juara", "ad_win5": "Jadi Juara 1 lima kali", "a_hard": "Penakluk Bot", "ad_hard": "Juara 1 melawan bot Sulit", "a_p4": "Tukang +4", "ad_p4": "Mainkan kartu +4 sebanyak 10 kali", "a_combo": "Raja Kombo", "ad_combo": "Lakukan kombo 5 kali", "a_spec": "Penyihir Kartu", "ad_spec": "Pakai 10 kartu spesial", "a_online": "Main Bareng", "ad_online": "Selesaikan 1 permainan online", "a_g20": "Pemain Setia", "ad_g20": "Selesaikan 20 permainan", "v_plus": "Tambah {k}!", "v_skip": "Lewat!", "v_skipall": "Semua lewat!", "v_rev": "Putar balik!", "v_color": "Warna {c}!", "v_satu": "Satu!", "v_place": "Juara {k}!", "v_combo": "Kombo {k}!", "v_flip": "Flip!", "v_drop": "Buang semua!", "v_swap": "Tukar kartu!", "v_win": "Kamu juara satu!", "v_out": "Tersingkir!", "sec": "{k} dtk", "voiceAnn": "Suara pengumuman"}, "en": {"writeName": "Write your name", "namePh": "Your name", "enter": "Enter", "hello": "Hi, {n}!", "createLobby": "Create lobby (play online)", "codePh": "Lobby code", "join": "Join", "vsBot": "Play vs bots", "netCheck": "Checking online connection…", "netOk": "Online ready ✔", "netNo": "Online mode isn't available here. You can still play vs bots.", "rename": "Change name", "lobbyCode": "Lobby code", "makeInvite": "Create invite link", "copyLink": "Copy link", "copied": "Copied ✔", "sendLink": "Send this link to your friends.", "gameMode": "Game mode", "botDiff": "Bot difficulty", "botCount": "Number of bots", "startGame": "Start game", "leaveLobby": "Leave lobby", "needTwo": "Need at least 2 players (friends or bots).", "waitHost": "Waiting for the host to start…", "modeIs": "Mode: {m}", "you": "(you)", "host": "host", "color": "Color:", "dir": "Direction:", "draw": "DRAW", "pass": "Pass", "satu": "ONE!", "cards": "{k} cards", "out": "eliminated", "yourTurn": "Your turn!", "turnOf": "{n}'s turn", "thinking": "thinking", "botLbl": "bots {d}", "vsBotTitle": "Play vs bots", "howManyBots": "How many bots?", "start": "Start", "cancel": "Cancel", "pickColor": "Pick a color", "wins": "{n} wins!", "again": "Play again", "toMenu": "Menu", "waitHostShort": "Waiting for host…", "sameQ": "You have {k} matching {c} cards. How many to play?", "playK": "Play {k}", "m_classic": "Classic", "m_flip": "Flip", "m_nm": "No Mercy", "d_mudah": "Easy", "d_normal": "Normal", "d_sulit": "Hard", "md_classic": "Normal rules: +2, +4, Skip, Reverse, Wild. Matching number cards can be played together.", "md_flip": "FLIP cards turn every card to the dark side: +5, Skip Everyone, Wild Draw Color!", "md_nm": "No Mercy: stack +2/+4/+6/+10, Skip Everyone, Discard All, Roulette, 7 swaps, 0 rotates. 300 cards = you're out!", "col_r": "Red", "col_y": "Yellow", "col_g": "Green", "col_b": "Blue", "col_p": "Pink", "col_t": "Teal", "col_o": "Orange", "col_v": "Purple", "wild": "Wild", "e_fail": "Couldn't send, try again", "e_create": "Couldn't create lobby", "e_notfound": "Lobby not found. Check the code and make sure the host still has the game open.", "e_join": "Couldn't join", "e_code": "Lobby code must be 6 letters", "e_start": "Couldn't start", "b_skip": "SKIP!", "b_skipall": "SKIP ALL!", "b_rev": "REVERSE!", "b_discard": "DISCARD ALL!", "b_roulette": "ROULETTE!", "b_drawcol": "DRAW COLOR!", "b_flip": "FLIP!", "b_swap": "SWAP!", "b_rotate": "ROTATE!", "b_win": "YOU WIN!", "b_youout": "YOU'RE OUT!", "b_out": "{n} IS OUT!", "b_forgot": "FORGOT ONE! +2", "b_combo": "COMBO x{k}!", "l_start": "{m} mode started!", "l_play": "{n} played {c}", "l_multi": "{n} played {k} {c} cards at once", "l_toColor": "→ {c}", "l_discard": "discarded {k} more {c} cards", "l_swap": "swapped hands with {n}!", "l_rotate": "all hands rotated!", "l_satu": "ONE!", "l_win": "{n} WINS!", "l_flip": "ALL CARDS FLIPPED!", "l_skip": "next player skipped", "l_skipall": "everyone skipped, play again!", "l_rev": "direction reversed", "l_stack": "stack is now +{k} for {n}!", "l_takes": "{n} draws {k}", "l_roulette": "{n} reveals cards until {c}: +{k}!", "l_drawcol": "{n} draws until {c}: +{k}!", "l_out": "{n} IS OUT ({k}+ cards)!", "l_hit": "{n} takes +{k}!", "l_drew": "{n} drew {k} cards", "l_drewpass": "{n} drew {k} cards and passed", "l_pass": "{n} passed", "l_forgot": "{n} forgot to say ONE! Draws 2", "lang": "Language", "langOther": "Other language (type its name)", "langGo": "Translate", "langWait": "Translating to {n}…", "langFail": "Translation failed. Try again later.", "langNoAi": "Automatic translation isn't available here.", "close": "Close", "special": "Special cards", "on": "ON", "off": "OFF", "md_special": "Adds +16, +32, See All Cards, Swap Card, Give Card and Drop Anything to the deck. Holding 300+ cards = you are out!", "sp_L": "See All Cards", "sp_Y": "Swap Card", "sp_B": "Give Card", "swapWho": "Swap hands with who?", "giveWhat": "Pick any card you want", "l_peek": "{n} sees everyone's cards!", "l_swapw": "{n} swapped hands with {o}!", "l_give": "{n} took a {c} card!", "b_peek": "SEE ALL!", "b_swapc": "SWAP!", "b_give": "GIVE CARD!", "playTime": "Play time: {t}", "peekNote": "👁 You can see all cards ({k}s)", "voiceOn": "🎤 Voice ON", "voiceOff": "🎤 Voice OFF", "voiceErr": "Can't use the microphone. Check the browser's mic permission.", "voiceTalk": "🎤 Your voice goes to every player", "voiceHttps": "The mic is blocked here. Voice only works when the game is opened from a website (https), not from a file or preview.", "voiceDenied": "Microphone permission was denied. Open the site settings in your browser and allow the Microphone.", "connecting": "Connecting to lobby {k}…", "e_dead": "This lobby is closed (the host left or closed the game).", "e_net": "Couldn't reach the game server. Check your internet and try again.", "chat": "Chat", "chatPh": "Type a message…", "send": "Send", "chatEmpty": "No messages yet. Say hi! 👋", "l_place": "{n} finished #{k}! 🏆", "b_place": "PLACE #{k}!", "sp_U": "Drop Anything", "l_drop": "{n} dropped {k} cards freely!", "b_drop": "DROP ANYTHING!", "dropPick": "Pick up to 5 cards of any kind to drop", "dropGo": "Drop {k} cards", "standings": "Final Standings", "rankLbl": "Place #{k}", "youPlaced": "You finished #{k}! 🎉 (watching)", "outLbl": "Eliminated", "music": "Music", "shop": "Shop", "ach": "Achievements", "lvl": "Lv {k}", "buy": "Buy", "equip": "Use", "equipped": "In use", "noCoins": "Not enough coins!", "t_backs": "Cards", "t_themes": "Table", "t_avatars": "Avatar", "reward": "+{k} 🪙  +{k} XP", "levelUp": "LEVEL UP {k}!", "achGot": "🏅 Achievement: {n} (+{k} 🪙)", "free": "Free", "emote": "Emote", "a_first": "Rookie", "ad_first": "Finish 1 game", "a_win1": "First Victory", "ad_win1": "Finish #1 once", "a_win5": "Champion", "ad_win5": "Finish #1 five times", "a_hard": "Bot Slayer", "ad_hard": "Finish #1 against Hard bots", "a_p4": "+4 Lover", "ad_p4": "Play +4 cards 10 times", "a_combo": "Combo King", "ad_combo": "Do 5 combos", "a_spec": "Card Wizard", "ad_spec": "Use 10 special cards", "a_online": "Together", "ad_online": "Finish 1 online game", "a_g20": "Loyal Player", "ad_g20": "Finish 20 games", "v_plus": "Plus {k}!", "v_skip": "Skip!", "v_skipall": "Skip everyone!", "v_rev": "Reverse!", "v_color": "Color {c}!", "v_satu": "One!", "v_place": "Place {k}!", "v_combo": "Combo {k}!", "v_flip": "Flip!", "v_drop": "Drop anything!", "v_swap": "Swap!", "v_win": "You win!", "v_out": "Eliminated!", "sec": "{k}s", "voiceAnn": "Announcer"}};
+const STR={"id": {"writeName": "Tulis namamu", "namePh": "Nama kamu", "enter": "Masuk", "hello": "Halo, {n}!", "createLobby": "Buat lobby (main online)", "codePh": "Kode lobby", "join": "Gabung", "vsBot": "Main sendiri vs bot", "netCheck": "Memeriksa koneksi online…", "netOk": "Online siap ✔", "netNo": "Mode online belum tersedia di sini. Kamu tetap bisa main vs bot.", "rename": "Ganti nama", "lobbyCode": "Kode lobby", "makeInvite": "Buat link undangan", "copyLink": "Salin link", "copied": "Tersalin ✔", "sendLink": "Kirim link ini ke temanmu.", "gameMode": "Mode permainan", "botDiff": "Tingkat kesulitan bot", "botCount": "Jumlah bot", "startGame": "Mulai main", "leaveLobby": "Keluar lobby", "needTwo": "Butuh minimal 2 pemain (teman atau bot).", "waitHost": "Menunggu host memulai…", "modeIs": "Mode: {m}", "you": "(kamu)", "host": "host", "color": "Warna:", "dir": "Arah:", "draw": "AMBIL", "pass": "Lewati", "satu": "SATU!", "cards": "{k} kartu", "out": "tersingkir", "yourTurn": "Giliran kamu!", "turnOf": "Giliran {n}", "thinking": "mikir", "botLbl": "bot {d}", "vsBotTitle": "Main vs bot", "howManyBots": "Berapa bot?", "start": "Mulai", "cancel": "Batal", "pickColor": "Pilih warna", "wins": "{n} menang!", "again": "Main lagi", "toMenu": "Ke menu", "waitHostShort": "Menunggu host…", "sameQ": "Kamu punya {k} kartu {c} yang sama. Mainkan berapa?", "playK": "Main {k}", "m_classic": "Klasik", "m_flip": "Flip", "m_nm": "No Mercy", "d_mudah": "Mudah", "d_normal": "Normal", "d_sulit": "Sulit", "md_classic": "Aturan biasa: +2, +4, Skip, Reverse, Wild. Kartu plus bisa ditumpuk, angka sama bisa dimainkan sekaligus.", "md_flip": "Kartu FLIP membalik semua kartu ke sisi gelap: +5, Skip Semua, Wild Ambil Warna!", "md_nm": "No Mercy: +2/+4/+6/+10 bisa ditumpuk, Skip Semua, Buang Semua, Roulette, 7 tukar, 0 putar. 300 kartu = tersingkir!", "col_r": "Merah", "col_y": "Kuning", "col_g": "Hijau", "col_b": "Biru", "col_p": "Pink", "col_t": "Toska", "col_o": "Oranye", "col_v": "Ungu", "wild": "Wild", "e_fail": "Gagal kirim, coba lagi", "e_create": "Tidak bisa membuat lobby", "e_notfound": "Lobby tidak ditemukan. Cek lagi kodenya, dan pastikan host masih membuka game.", "e_join": "Tidak bisa bergabung", "e_code": "Kode lobby harus 6 huruf", "e_start": "Gagal memulai", "b_skip": "SKIP!", "b_skipall": "SKIP SEMUA!", "b_rev": "BALIK!", "b_discard": "BUANG SEMUA!", "b_roulette": "ROULETTE!", "b_drawcol": "AMBIL WARNA!", "b_flip": "FLIP!", "b_swap": "TUKAR!", "b_rotate": "PUTAR!", "b_win": "MENANG!", "b_youout": "KAMU TERSINGKIR!", "b_out": "{n} TERSINGKIR!", "b_forgot": "LUPA SATU! +2", "b_combo": "COMBO x{k}!", "l_start": "Mode {m} dimulai!", "l_play": "{n} main {c}", "l_multi": "{n} main {k} kartu {c} sekaligus", "l_toColor": "→ {c}", "l_discard": "buang {k} kartu {c} lagi", "l_swap": "tukar kartu dengan {n}!", "l_rotate": "semua kartu diputar!", "l_satu": "SATU!", "l_win": "{n} MENANG!", "l_flip": "SEMUA KARTU DIBALIK!", "l_skip": "giliran berikutnya dilewati", "l_skipall": "semua dilewati, main lagi!", "l_rev": "arah dibalik", "l_stack": "tumpukan jadi +{k} untuk {n}!", "l_takes": "{n} ambil {k}", "l_roulette": "{n} buka kartu sampai {c}: +{k}!", "l_drawcol": "{n} ambil sampai dapat {c}: +{k}!", "l_out": "{n} TERSINGKIR ({k}+ kartu)!", "l_hit": "{n} kena +{k}!", "l_drew": "{n} ambil {k} kartu", "l_drewpass": "{n} ambil {k} kartu, lalu lewat", "l_pass": "{n} lewat", "l_forgot": "{n} lupa bilang SATU! Ambil 2 kartu", "lang": "Bahasa", "langOther": "Bahasa lain (ketik nama bahasa)", "langGo": "Terjemahkan", "langWait": "Menerjemahkan ke {n}…", "langFail": "Gagal menerjemahkan. Coba lagi nanti.", "langNoAi": "Terjemahan otomatis tidak tersedia di sini.", "close": "Tutup", "special": "Kartu spesial", "on": "NYALA", "off": "MATI", "md_special": "Tambah kartu +16, +32, Lihat Semua Kartu, Swap Card, Give Card, Drop Anything, dan Bomb ke dek. Pegang 300+ kartu = tersingkir!", "sp_L": "Lihat Semua Kartu", "sp_Y": "Swap Card", "sp_B": "Give Card", "swapWho": "Tukar kartu dengan siapa?", "giveWhat": "Pilih kartu yang kamu mau", "l_peek": "{n} melihat semua kartu!", "l_swapw": "{n} menukar kartu dengan {o}!", "l_give": "{n} mengambil kartu {c}!", "b_peek": "LIHAT SEMUA!", "b_swapc": "SWAP!", "b_give": "GIVE CARD!", "playTime": "Waktu main: {t}", "peekNote": "👁 Kamu bisa lihat semua kartu ({k} dtk)", "voiceOn": "🎤 Suara NYALA", "voiceOff": "🎤 Suara MATI", "voiceErr": "Mikrofon tidak bisa dipakai. Cek izin mikrofon di browser.", "voiceTalk": "🎤 Suaramu terkirim ke semua pemain", "voiceHttps": "Mikrofon diblokir di sini. Voice hanya jalan kalau game dibuka dari website (https), bukan dari file atau pratinjau.", "voiceDenied": "Izin mikrofon ditolak. Buka pengaturan situs di browser, lalu izinkan Mikrofon.", "connecting": "Menyambung ke lobby {k}…", "e_dead": "Lobby ini sudah tutup (host keluar atau menutup game).", "e_net": "Tidak bisa tersambung ke server game. Cek internetmu lalu coba lagi.", "chat": "Chat", "chatPh": "Tulis pesan…", "send": "Kirim", "chatEmpty": "Belum ada pesan. Sapa temanmu! 👋", "l_place": "{n} jadi JUARA {k}! 🏆", "b_place": "JUARA {k}!", "sp_U": "Drop Anything", "l_drop": "{n} membuang {k} kartu bebas!", "b_drop": "DROP ANYTHING!", "dropPick": "Pilih sampai 5 kartu apa saja untuk dibuang", "dropGo": "Buang {k} kartu", "standings": "Hasil Akhir", "rankLbl": "Juara {k}", "youPlaced": "Kamu JUARA {k}! 🎉 (menonton)", "outLbl": "Tersingkir", "music": "Musik", "shop": "Toko", "ach": "Prestasi", "lvl": "Lv {k}", "buy": "Beli", "equip": "Pakai", "equipped": "Dipakai", "noCoins": "Koin kamu belum cukup!", "t_backs": "Kartu", "t_themes": "Meja", "t_avatars": "Avatar", "reward": "+{k} 🪙  +{k} XP", "levelUp": "NAIK LEVEL {k}!", "achGot": "🏅 Prestasi: {n} (+{k} 🪙)", "free": "Gratis", "emote": "Emote", "a_first": "Pemula", "ad_first": "Selesaikan 1 permainan", "a_win1": "Juara Pertama", "ad_win1": "Jadi Juara 1 sekali", "a_win5": "Sang Juara", "ad_win5": "Jadi Juara 1 lima kali", "a_hard": "Penakluk Bot", "ad_hard": "Juara 1 melawan bot Sulit", "a_p4": "Tukang +4", "ad_p4": "Mainkan kartu +4 sebanyak 10 kali", "a_combo": "Raja Kombo", "ad_combo": "Lakukan kombo 5 kali", "a_spec": "Penyihir Kartu", "ad_spec": "Pakai 10 kartu spesial", "a_online": "Main Bareng", "ad_online": "Selesaikan 1 permainan online", "a_g20": "Pemain Setia", "ad_g20": "Selesaikan 20 permainan", "v_plus": "Tambah {k}!", "v_skip": "Lewat!", "v_skipall": "Semua lewat!", "v_rev": "Putar balik!", "v_color": "Warna {c}!", "v_satu": "Satu!", "v_place": "Juara {k}!", "v_combo": "Kombo {k}!", "v_flip": "Flip!", "v_drop": "Buang semua!", "v_swap": "Tukar kartu!", "v_win": "Kamu juara satu!", "v_out": "Tersingkir!", "sec": "{k} dtk", "voiceAnn": "Suara pengumuman", "sp_N": "Bomb", "l_bomb": "{n} meledakkan BOMB! Semua kartu teracak!", "b_bomb": "BOOM! 💥", "v_bomb": "Bom meledak!", "startCards": "Kartu awal tiap pemain", "privL": "🔒 Privat", "pubL": "🌍 Publik", "privD": "Privat: hanya bisa masuk lewat kode atau link.", "pubD": "Publik: muncul di daftar Lobby Publik, siapa saja bisa masuk.", "browse": "Lobby Publik", "noPub": "Belum ada lobby publik. Coba lagi sebentar, atau buat lobby sendiri!", "refresh": "Muat ulang", "players": "{k} pemain", "joinB": "Masuk"}, "en": {"writeName": "Write your name", "namePh": "Your name", "enter": "Enter", "hello": "Hi, {n}!", "createLobby": "Create lobby (play online)", "codePh": "Lobby code", "join": "Join", "vsBot": "Play vs bots", "netCheck": "Checking online connection…", "netOk": "Online ready ✔", "netNo": "Online mode isn't available here. You can still play vs bots.", "rename": "Change name", "lobbyCode": "Lobby code", "makeInvite": "Create invite link", "copyLink": "Copy link", "copied": "Copied ✔", "sendLink": "Send this link to your friends.", "gameMode": "Game mode", "botDiff": "Bot difficulty", "botCount": "Number of bots", "startGame": "Start game", "leaveLobby": "Leave lobby", "needTwo": "Need at least 2 players (friends or bots).", "waitHost": "Waiting for the host to start…", "modeIs": "Mode: {m}", "you": "(you)", "host": "host", "color": "Color:", "dir": "Direction:", "draw": "DRAW", "pass": "Pass", "satu": "ONE!", "cards": "{k} cards", "out": "eliminated", "yourTurn": "Your turn!", "turnOf": "{n}'s turn", "thinking": "thinking", "botLbl": "bots {d}", "vsBotTitle": "Play vs bots", "howManyBots": "How many bots?", "start": "Start", "cancel": "Cancel", "pickColor": "Pick a color", "wins": "{n} wins!", "again": "Play again", "toMenu": "Menu", "waitHostShort": "Waiting for host…", "sameQ": "You have {k} matching {c} cards. How many to play?", "playK": "Play {k}", "m_classic": "Classic", "m_flip": "Flip", "m_nm": "No Mercy", "d_mudah": "Easy", "d_normal": "Normal", "d_sulit": "Hard", "md_classic": "Normal rules: +2, +4, Skip, Reverse, Wild. Plus cards stack, matching numbers can be played together.", "md_flip": "FLIP cards turn every card to the dark side: +5, Skip Everyone, Wild Draw Color!", "md_nm": "No Mercy: stack +2/+4/+6/+10, Skip Everyone, Discard All, Roulette, 7 swaps, 0 rotates. 300 cards = you're out!", "col_r": "Red", "col_y": "Yellow", "col_g": "Green", "col_b": "Blue", "col_p": "Pink", "col_t": "Teal", "col_o": "Orange", "col_v": "Purple", "wild": "Wild", "e_fail": "Couldn't send, try again", "e_create": "Couldn't create lobby", "e_notfound": "Lobby not found. Check the code and make sure the host still has the game open.", "e_join": "Couldn't join", "e_code": "Lobby code must be 6 letters", "e_start": "Couldn't start", "b_skip": "SKIP!", "b_skipall": "SKIP ALL!", "b_rev": "REVERSE!", "b_discard": "DISCARD ALL!", "b_roulette": "ROULETTE!", "b_drawcol": "DRAW COLOR!", "b_flip": "FLIP!", "b_swap": "SWAP!", "b_rotate": "ROTATE!", "b_win": "YOU WIN!", "b_youout": "YOU'RE OUT!", "b_out": "{n} IS OUT!", "b_forgot": "FORGOT ONE! +2", "b_combo": "COMBO x{k}!", "l_start": "{m} mode started!", "l_play": "{n} played {c}", "l_multi": "{n} played {k} {c} cards at once", "l_toColor": "→ {c}", "l_discard": "discarded {k} more {c} cards", "l_swap": "swapped hands with {n}!", "l_rotate": "all hands rotated!", "l_satu": "ONE!", "l_win": "{n} WINS!", "l_flip": "ALL CARDS FLIPPED!", "l_skip": "next player skipped", "l_skipall": "everyone skipped, play again!", "l_rev": "direction reversed", "l_stack": "stack is now +{k} for {n}!", "l_takes": "{n} draws {k}", "l_roulette": "{n} reveals cards until {c}: +{k}!", "l_drawcol": "{n} draws until {c}: +{k}!", "l_out": "{n} IS OUT ({k}+ cards)!", "l_hit": "{n} takes +{k}!", "l_drew": "{n} drew {k} cards", "l_drewpass": "{n} drew {k} cards and passed", "l_pass": "{n} passed", "l_forgot": "{n} forgot to say ONE! Draws 2", "lang": "Language", "langOther": "Other language (type its name)", "langGo": "Translate", "langWait": "Translating to {n}…", "langFail": "Translation failed. Try again later.", "langNoAi": "Automatic translation isn't available here.", "close": "Close", "special": "Special cards", "on": "ON", "off": "OFF", "md_special": "Adds +16, +32, See All Cards, Swap Card, Give Card, Drop Anything and Bomb to the deck. Holding 300+ cards = you are out!", "sp_L": "See All Cards", "sp_Y": "Swap Card", "sp_B": "Give Card", "swapWho": "Swap hands with who?", "giveWhat": "Pick any card you want", "l_peek": "{n} sees everyone's cards!", "l_swapw": "{n} swapped hands with {o}!", "l_give": "{n} took a {c} card!", "b_peek": "SEE ALL!", "b_swapc": "SWAP!", "b_give": "GIVE CARD!", "playTime": "Play time: {t}", "peekNote": "👁 You can see all cards ({k}s)", "voiceOn": "🎤 Voice ON", "voiceOff": "🎤 Voice OFF", "voiceErr": "Can't use the microphone. Check the browser's mic permission.", "voiceTalk": "🎤 Your voice goes to every player", "voiceHttps": "The mic is blocked here. Voice only works when the game is opened from a website (https), not from a file or preview.", "voiceDenied": "Microphone permission was denied. Open the site settings in your browser and allow the Microphone.", "connecting": "Connecting to lobby {k}…", "e_dead": "This lobby is closed (the host left or closed the game).", "e_net": "Couldn't reach the game server. Check your internet and try again.", "chat": "Chat", "chatPh": "Type a message…", "send": "Send", "chatEmpty": "No messages yet. Say hi! 👋", "l_place": "{n} finished #{k}! 🏆", "b_place": "PLACE #{k}!", "sp_U": "Drop Anything", "l_drop": "{n} dropped {k} cards freely!", "b_drop": "DROP ANYTHING!", "dropPick": "Pick up to 5 cards of any kind to drop", "dropGo": "Drop {k} cards", "standings": "Final Standings", "rankLbl": "Place #{k}", "youPlaced": "You finished #{k}! 🎉 (watching)", "outLbl": "Eliminated", "music": "Music", "shop": "Shop", "ach": "Achievements", "lvl": "Lv {k}", "buy": "Buy", "equip": "Use", "equipped": "In use", "noCoins": "Not enough coins!", "t_backs": "Cards", "t_themes": "Table", "t_avatars": "Avatar", "reward": "+{k} 🪙  +{k} XP", "levelUp": "LEVEL UP {k}!", "achGot": "🏅 Achievement: {n} (+{k} 🪙)", "free": "Free", "emote": "Emote", "a_first": "Rookie", "ad_first": "Finish 1 game", "a_win1": "First Victory", "ad_win1": "Finish #1 once", "a_win5": "Champion", "ad_win5": "Finish #1 five times", "a_hard": "Bot Slayer", "ad_hard": "Finish #1 against Hard bots", "a_p4": "+4 Lover", "ad_p4": "Play +4 cards 10 times", "a_combo": "Combo King", "ad_combo": "Do 5 combos", "a_spec": "Card Wizard", "ad_spec": "Use 10 special cards", "a_online": "Together", "ad_online": "Finish 1 online game", "a_g20": "Loyal Player", "ad_g20": "Finish 20 games", "v_plus": "Plus {k}!", "v_skip": "Skip!", "v_skipall": "Skip everyone!", "v_rev": "Reverse!", "v_color": "Color {c}!", "v_satu": "One!", "v_place": "Place {k}!", "v_combo": "Combo {k}!", "v_flip": "Flip!", "v_drop": "Drop anything!", "v_swap": "Swap!", "v_win": "You win!", "v_out": "Eliminated!", "sec": "{k}s", "voiceAnn": "Announcer", "sp_N": "Bomb", "l_bomb": "{n} set off a BOMB! All cards shuffled!", "b_bomb": "BOOM! 💥", "v_bomb": "Bomb!", "startCards": "Starting cards per player", "privL": "🔒 Private", "pubL": "🌍 Public", "privD": "Private: join only with the code or link.", "pubD": "Public: listed in Public Lobbies, anyone can join.", "browse": "Public Lobbies", "noPub": "No public lobbies yet. Try again soon, or create your own!", "refresh": "Refresh", "players": "{k} players", "joinB": "Join"}};
 const PRESET=[['id','Bahasa Indonesia'],['en','English']];const PRESET_AI=[['Español'],['Português'],['Français'],['Deutsch'],['Italiano'],['日本語'],['한국어'],['中文'],['Русский'],['العربية'],['हिन्दी'],['Tiếng Việt'],['ไทย'],['Türkçe'],['Bahasa Melayu'],['Basa Jawa'],['Basa Sunda'],['Tagalog']];
 let lang=ls.get('ks_lang')||'id',L=STR.id;
 function loadLangDict(name){if(STR[name])return STR[name];try{const d=JSON.parse(ls.get('ks_tr_'+name)||'null');if(d&&typeof d==='object')return d}catch(e){}return null}
@@ -342,9 +352,9 @@ function applyLang(){document.querySelectorAll('[data-t]').forEach(el=>el.textCo
   document.documentElement.lang=lang.length<=3?lang:'';document.documentElement.dir=/العربية|עברית|فارسی|اردو/.test(lang)?'rtl':'ltr';
   if(myName)$('hi-nm').textContent=t('hello',{n:myName});setNet();if($('prof')&&typeof renderProf==='function'&&P)renderProf();if(typeof micUI==='function'&&$('b-mic'))micUI();if(state)render();if(lobby)renderLobby()}
 
-const SYM={S:'⊘',R:'⇄',D:'+2',W:'★',F:'+4',X:'⊘⊘',A:'ALL',Q:'+4',V:'⇄4',G:'+6',T:'+10',C:'🎲',E:'+1',H:'+2',K:'+5',Z:'+?',P:'FLIP',J:'+16',M:'+32',L:'👁',Y:'⇆',B:'🎁',U:'🗑'};
+const SYM={S:'⊘',R:'⇄',D:'+2',W:'★',F:'+4',X:'⊘⊘',A:'ALL',Q:'+4',V:'⇄4',G:'+6',T:'+10',C:'🎲',E:'+1',H:'+2',K:'+5',Z:'+?',P:'FLIP',J:'+16',M:'+32',L:'👁',Y:'⇆',B:'🎁',U:'🗑',N:'💣'};
 const colName=c=>t('col_'+c);
-const cardName=f=>'LYBU'.includes(f[1])?t('sp_'+f[1]):(f[0]==='w'?t('wild')+' ':colName(f[0])+' ')+(f[1]==='W'?'':SYM[f[1]]||f[1]);
+const cardName=f=>'LYBUN'.includes(f[1])?t('sp_'+f[1]):(f[0]==='w'?t('wild')+' ':colName(f[0])+' ')+(f[1]==='W'?'':SYM[f[1]]||f[1]);
 const cardHTML=(c,cls='')=>{const s=SYM[c[1]]||c[1];return `<div class="card ${c[0]} ${cls}"><i class="ci">${s}</i><span${s.length>2?' class="sm"':''}>${s}</span><i class="ci br">${s}</i></div>`};
 const faceHTML=(s,c,cls='')=>cardHTML(face(s,c),cls+(s.mode==='flip'&&s.side==='D'?' dk':''));
 $('fan2').innerHTML=$('fan').innerHTML=['r7','yS','gD','bR','wF'].map((c,i)=>cardHTML(c).replace('class="card','style="--a:'+(i*8-16)+'deg" class="card')).join('');
@@ -360,9 +370,14 @@ $('mute').onclick=()=>{muted=!muted;ls.set('ks_mute',muted?'1':'0');$('mute').te
 function A(){if(muted)return null;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
 function tone(f,d,type='triangle',v=.12,when=0,slide=0){const a=A();if(!a)return;const tt=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,tt);if(slide)o.frequency.exponentialRampToValueAtTime(slide,tt+d);g.gain.setValueAtTime(v,tt);g.gain.exponentialRampToValueAtTime(.0001,tt+d);o.connect(g);g.connect(a.destination);o.start(tt);o.stop(tt+d+.02)}
 function noise(d,v=.15,when=0,hp=1200){const a=A();if(!a)return;const tt=a.currentTime+when,b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f);f.connect(g);g.connect(a.destination);s.start(tt)}
-function say(txt){if(muted||!window.speechSynthesis||!txt)return;try{const u=new SpeechSynthesisUtterance(txt);u.lang=lang==='en'?'en-US':lang==='id'?'id-ID':'';u.rate=1.12;u.pitch=1.15;u.volume=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+let annOn=ls.get('ks_ann')==='1';
+function say(txt){if(muted||!annOn||!window.speechSynthesis||!txt)return;try{const u=new SpeechSynthesisUtterance(txt);u.lang=lang==='en'?'en-US':lang==='id'?'id-ID':'';u.rate=1.12;u.pitch=1.15;u.volume=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function annUI(){const b=$('b-ann');b.textContent=annOn?'📢':'🔕';b.style.opacity=annOn?1:.55;b.setAttribute('aria-pressed',annOn?'true':'false')}
+$('b-ann').onclick=()=>{annOn=!annOn;ls.set('ks_ann',annOn?'1':'0');annUI();if(annOn)say(t('v_satu'));else try{speechSynthesis.cancel()}catch(e){}banner(t('voiceAnn')+': '+t(annOn?'on':'off'))};
+annUI();
 const snd={
   play(){noise(.08,.32,0,2600);tone(150,.14,'sine',.2,0,70);tone(640,.06,'triangle',.06,.02)},
+  boom(){noise(1.2,.55,0,60);tone(90,.9,'sawtooth',.2,0,30);tone(55,1.1,'sine',.3,0,25);noise(.5,.3,.05,1500)},
   shuffle(){for(let i=0;i<10;i++)noise(.05,.14,i*.06,3000)},
   draw(){noise(.14,.14,0,1400);tone(260,.12,'sine',.07,0,560)},
   skip(){tone(220,.12,'square',.08);tone(160,.2,'square',.08,.12)},
@@ -449,7 +464,7 @@ const AMT={D:2,F:4,Q:4,V:4,G:6,T:10,E:1,H:2,K:5,J:16,M:32};
 const LIGHT='rygb',DARK='ptov';
 const MODES=['classic','flip','nm'];
 function newDeck(mode,n,special){const d=[];for(let k=0;k<n;k++){
-  if(special){for(let i=0;i<2;i++){if(mode==='flip')d.push('wJ|wM','wM|wJ','wL|wL','wY|wY','wB|wB','wU|wU');else d.push('wJ','wM','wL','wY','wB','wU')}}
+  if(special){for(let i=0;i<2;i++){if(mode==='flip')d.push('wJ|wM','wM|wJ','wL|wL','wY|wY','wB|wB','wU|wU','wN|wN');else d.push('wJ','wM','wL','wY','wB','wU','wN')}}
   if(mode==='flip'){const Lt=[],Dk=[];
     for(const c of LIGHT)for(const v of '123456789ERSP')Lt.push(c+v,c+v);for(let i=0;i<4;i++)Lt.push('wW','wH');
     for(const c of DARK)for(const v of '123456789KRXP')Dk.push(c+v,c+v);for(let i=0;i<4;i++)Dk.push('wW','wZ');
@@ -467,18 +482,18 @@ function legal(s,c){const f=face(s,c);if(s.pend)return !!AMT[f[1]];return f[0]==
 const isNum=f=>/\d/.test(f[1]);
 // kartu angka lain dengan nilai sama (selain indeks i)
 function sameIdx(s,h,i){const f=face(s,h[i]);if(!isNum(f))return [];return h.map((c,j)=>[c,j]).filter(([c,j])=>j!==i&&face(s,c)[1]===f[1]).map(([,j])=>j)}
-function take(s,id,n){for(let i=0;i<n;i++){if(!s.deck.length){const tp=s.pile.pop();s.deck=shuffle(s.pile);s.pile=[tp];if(s.deck.length<5&&(s.mode==='nm'||s.special))s.deck=s.deck.concat(newDeck(s.mode,1,s.special));if(!s.deck.length)return}s.hands[id].push(s.deck.pop())}}
+function take(s,id,n){for(let i=0;i<n;i++){if(!s.deck.length){const tp=s.pile.pop();s.deck=shuffle(s.pile);s.pile=[tp];if(s.deck.length<5)s.deck=s.deck.concat(newDeck(s.mode,1,s.special));if(!s.deck.length)return}s.hands[id].push(s.deck.pop())}}
 function drawUntil(s,id,pred){const h=s.hands[id];for(let i=0;i<80;i++){const before=h.length;take(s,id,1);if(h.length===before)return;if(pred(face(s,h[h.length-1])))return}}
 const step=(s,k=1)=>{const n=s.players.length;s.turn=((s.turn+s.dir*k)%n+n)%n};
 const cur=s=>s.players[s.turn];
 let lastPlayers=null;
-function deal(players,mode='classic',diff='normal',special=false){lastPlayers=players.slice();
-  const per=mode==='nm'?10:7;
-  const s={status:'play',mode,side:'L',pend:0,players,deck:newDeck(mode,Math.max(1,Math.ceil(players.length/per)),special),special,started:Date.now(),ended:0,pile:[],hands:{},turn:0,dir:1,diff,color:'r',drew:false,winner:null,ranks:[],outs:[],log:[['l_start',{m:'m_'+mode}]],v:0};
-  players.forEach(p=>{s.hands[p.id]=[];take(s,p.id,7)});
+function deal(players,mode='classic',diff='normal',special=false,startN=7){lastPlayers=players.slice();startN=Math.max(1,Math.min(100,startN|0||7));
+  const per=mode==='nm'?10:7,dsz={classic:108,flip:112,nm:176}[mode]+(special?14:0),nd=Math.max(1,Math.ceil(players.length/per),Math.ceil((players.length*startN+40)/dsz));
+  const s={status:'play',mode,side:'L',pend:0,players,deck:newDeck(mode,nd,special),startN,special,started:Date.now(),ended:0,pile:[],hands:{},turn:0,dir:1,diff,color:'r',drew:false,winner:null,ranks:[],outs:[],log:[['l_start',{m:'m_'+mode}]],v:0};
+  players.forEach(p=>{s.hands[p.id]=[];take(s,p.id,startN)});
   let c;do{c=s.deck.pop();if(!isNum(face(s,c))||(s.mode==='flip'&&c.startsWith('w'))){s.deck.unshift(c);c=null}}while(!c);
   s.pile.push(c);s.color=face(s,c)[0];s.turn=Math.random()*players.length|0;return s}
-function addDraw(s,a,log){if(s.mode==='nm'){s.pend=(s.pend||0)+a;step(s);log.push(['l_stack',{k:s.pend,n:cur(s).name}]);return}
+function addDraw(s,a,log){{s.pend=(s.pend||0)+a;step(s);log.push(['l_stack',{k:s.pend,n:cur(s).name}]);return}
   step(s);const v=cur(s);take(s,v.id,a);step(s);log.push(['l_takes',{n:v.name,k:a}])}
 function finish(s,name){s.status='over';s.winner=name;s.ended=Date.now()}
 function endIfDone(s,log){if(s.status!=='play')return;if(s.players.length<=1){if(s.players.length===1){const q=s.players[0];s.ranks.push({id:q.id,name:q.name});log.push(['l_place',{n:q.name,k:s.ranks.length}])}
@@ -488,7 +503,7 @@ function placeEmpty(s,log,firstId){const done=s.players.filter(q=>s.hands[q.id]&
     if(idx<s.turn||(idx===s.turn&&s.dir<0))s.turn--;if(s.turn<0)s.turn=s.players.length-1;if(s.turn>=s.players.length)s.turn=0;
     log.push(['l_place',{n:q.name,k:s.ranks.length}])}
   endIfDone(s,log)}
-function purge(s,log){const lim=(s.mode==='nm'||s.special)?300:0;if(!lim)return;
+function purge(s,log){const lim=300;if(!lim)return;
   for(const p of [...s.players]){if(s.hands[p.id].length>=lim){const idx=s.players.indexOf(p);s.deck.unshift(...s.hands[p.id]);delete s.hands[p.id];s.players.splice(idx,1);
     if(idx<s.turn)s.turn--;if(s.turn>=s.players.length)s.turn=0;(s.outs=s.outs||[]).push({id:p.id,name:p.name});log.push(['l_out',{n:p.name,k:lim}])}}
   endIfDone(s,log)}
@@ -526,6 +541,7 @@ function play(s,i,color,extra=0,opt={}){
   else if(v==='Y'){const o=s.players.find(q=>q.id===opt.target&&q.id!==p.id)||s.players.filter(q=>q.id!==p.id).sort((a,b)=>s.hands[a.id].length-s.hands[b.id].length)[0];
     if(o){[s.hands[p.id],s.hands[o.id]]=[s.hands[o.id],s.hands[p.id]];log.push(['l_swapw',{n:p.name,o:o.name}])}step(s)}
   else if(v==='B'){const pool=givePool(s),g=pool.includes(opt.give)?opt.give:pool[pool.length-1];giveTo(s,p.id,g);log.push(['l_give',{n:p.name,c:g}]);step(s)}
+  else if(v==='N'){const ids=s.players.map(q=>q.id),pool=shuffle(ids.flatMap(id=>s.hands[id]));ids.forEach(id=>{const k=s.hands[id].length;s.hands[id]=pool.splice(0,k)});log.push(['l_bomb',{n:p.name}]);step(s)}
   else if(AMT[v])addDraw(s,AMT[v],log);
   else step(s);
   if(s.hands[p.id]?.length===1)log.push(['l_satu',{}]);
@@ -554,14 +570,14 @@ function botMove(s){
   const danger=diff==='sulit'?(nxN<=3||leader<=2):s.players.some(q=>q.id!==p.id&&s.hands[q.id].length<=2);
   const sc=c=>{const f=face(s,c),v=f[1];
     if(diff==='sulit'){
-      if(v==='U')return h.length>=4?28:-20;if(v==='Y')return leader<=2&&h.length>=leader+4?30:-20;if(v==='L'||v==='B')return -15;
+      if(v==='N')return danger?16:3;if(v==='U')return h.length>=4?28:-20;if(v==='Y')return leader<=2&&h.length>=leader+4?30:-20;if(v==='L'||v==='B')return -15;
       if(s.mode==='nm'){if(AMT[v])return 20+AMT[v];if(v==='A')return 14+h.filter(x=>face(s,x)[0]===f[0]).length*2;if(v==='7')return h.length>leader+1?25:-5;if(v==='X')return 13;if(v==='C')return 19}
       if(AMT[v])return danger?20+AMT[v]:(f[0]==='w'?-8:4);
       if('SXP'.includes(v))return danger?15:3;
       if(v==='R')return danger&&n>2?12:2;
       if(f[0]==='w')return h.length<=2?10:-10;
       return (f[0]===best?6:2)+(f[0]===s.color?1:0)+h.filter(x=>face(s,x)[1]===v).length*3}
-    if(v==='U')return h.length>=4?11:-12;if(v==='Y')return leader<=2&&h.length>=leader+4?12:-12;if(v==='L'||v==='B')return -12;
+    if(v==='N')return 4;if(v==='U')return h.length>=4?11:-12;if(v==='Y')return leader<=2&&h.length>=leader+4?12:-12;if(v==='L'||v==='B')return -12;
     if(f[0]==='w')return danger?9:-5;if(!isNum(f))return danger?8:3;return f[0]===best?2:1};
   idx.sort(([a],[b])=>sc(b)-sc(a));
   const i0=idx[0][1],same=sameIdx(s,h,i0).length;
@@ -577,9 +593,9 @@ const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mq
 const TOP=c=>'kartusatu/v2/'+c;
 function setNet(){net.textContent=t(netState==='ok'?'netOk':netState==='no'?'netNo':'netCheck')}
 function p2pReady(){return typeof mqtt!=='undefined'}
-(function waitLib(k=0){if(p2pReady()){netState='ok';setNet();$('b-create').disabled=$('b-join').disabled=false;const hh=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{6}$/.test(hh)&&myName)joinLobby(hh);return}
+(function waitLib(k=0){if(p2pReady()){netState='ok';setNet();$('b-create').disabled=$('b-join').disabled=$('b-browse').disabled=false;const hh=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{6}$/.test(hh)&&myName)joinLobby(hh);return}
   if(k>60){netState='no';setNet();return}setTimeout(()=>waitLib(k+1),250)})();
-$('b-create').disabled=$('b-join').disabled=true;
+$('b-create').disabled=$('b-join').disabled=$('b-browse').disabled=true;
 function popup(m){toast(m);openModal(`<h2>⚠️</h2><p>${esc(m)}</p><button id="pok">OK</button>`);$('pok').onclick=closeModal}
 function busy(m){openModal(`<h2>⏳</h2><p>${esc(m)}</p><button class="alt" id="bx">${esc(t('cancel'))}</button>`);$('bx').onclick=()=>{closeModal();leave()}}
 function connectBroker(i){return new Promise(res=>{if(i>=BROKERS.length)return res(null);
@@ -588,9 +604,21 @@ function connectBroker(i){return new Promise(res=>{if(i>=BROKERS.length)return r
   c.on('connect',()=>fin(true));c.on('error',()=>fin(false));setTimeout(()=>fin(false),8000)})}
 function pub(topic,obj,retain=false){try{client&&client.publish(topic,obj===''?'':JSON.stringify(obj),{qos:1,retain})}catch(e){}}
 function stopAll(){clearTimeout(botTimer);clearInterval(hb);clearInterval(joinT);voiceOff();
-  try{if(client){if(mode==='host')client.publish(TOP(code)+'/s','',{qos:1,retain:true});else if(mode==='guest'&&!lobby?.game)pub(TOP(code)+'/h',{type:'leave',id:me});const c=client;setTimeout(()=>{try{c.end(true)}catch(e){}},400)}}catch(e){}
+  try{if(client){if(mode==='host'){client.publish(TOP(code)+'/s','',{qos:1,retain:true});client.publish(PUBT+code,'',{qos:1,retain:true});announced=false}else if(mode==='guest'&&!lobby?.game)pub(TOP(code)+'/h',{type:'leave',id:me});const c=client;setTimeout(()=>{try{c.end(true)}catch(e){}},400)}}catch(e){}
   client=null;seen={};chatLog=[];unread=0;nextT={};$('unread').style.display='none';$('chatbox').hidden=true}
-function broadcast(){if(mode!=='host'||!client)return;pub(TOP(code)+'/s',{lobby,ts:Date.now()},true)}
+const PUBT='kartusatu/v2/pub/';let announced=false;
+function announce(){if(mode!=='host'||!client)return;const want=!!lobby.pub&&!lobby.game;
+  if(want){pub(PUBT+code,{code,host:myName,av:P.eq.avatar,n:members.length+(lobby.bots||0),mode:lobby.mode||'classic',sp:!!lobby.special,startN:lobby.startN||7,ts:Date.now()},true);announced=true}
+  else if(announced){try{client.publish(PUBT+code,'',{qos:1,retain:true})}catch(e){}announced=false}}
+function broadcast(){if(mode!=='host'||!client)return;pub(TOP(code)+'/s',{lobby,ts:Date.now()},true);announce()}
+async function browsePublic(){busy(t('netCheck'));let c=null;for(let i=0;i<BROKERS.length&&!c;i++)c=await connectBroker(i);
+  if(!c){closeModal();popup(t('e_net'));return}
+  const found={};c.on('message',(tp,p)=>{if(!tp.startsWith(PUBT)||!p.length)return;try{const m=JSON.parse(p.toString());if(m&&/^[A-Z0-9]{6}$/.test(m.code)&&Date.now()-(m.ts||0)<40000)found[m.code]=m}catch(e){}});
+  c.subscribe(PUBT+'+',{qos:0});await new Promise(r=>setTimeout(r,2600));try{c.end(true)}catch(e){}
+  const list=Object.values(found).sort((a,b)=>b.ts-a.ts).slice(0,30);
+  openModal(`<h2>🌍 ${esc(t('browse'))}</h2>${list.length?`<div class="podium">${list.map(m=>`<div class="pr"><b>${esc(SHOP.avatars.some(a=>a[0]===m.av)?m.av:'😀')}</b><span>${esc(String(m.host||'?').slice(0,16))}<small style="display:block">${esc(t('m_'+(MODES.includes(m.mode)?m.mode:'classic')))} · ${esc(t('players',{k:+m.n||1}))} · 🃏${+m.startN||7}${m.sp?' · ⭐':''}</small></span><button data-code="${esc(m.code)}" style="min-height:40px;padding:6px 14px">${esc(t('joinB'))}</button></div>`).join('')}</div>`:`<p>${esc(t('noPub'))}</p>`}<button class="alt" id="pbr">🔄 ${esc(t('refresh'))}</button><button class="alt" id="pbx">${esc(t('close'))}</button>`);
+  $('pbr').onclick=()=>{closeModal();browsePublic()};$('pbx').onclick=closeModal;
+  $('mbox').onclick=e=>{const b=e.target.closest('[data-code]');if(!b)return;closeModal();joinLobby(b.dataset.code)}}
 function hostUpdate(){lobby.members=members;broadcast();voiceSync();micUI();if(lobby.game){show('s-game');render()}else renderLobby()}
 function applyAct(s,pid,x){
   if(x.a==='forgot'){if(s.hands[pid]){take(s,pid,2);s.log=[['l_forgot',{n:(s.players.find(q=>q.id===pid)||{}).name||'?'}]]}return true}
@@ -664,7 +692,7 @@ async function createLobby(){
       const cd=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
       const taken=await new Promise(res=>{let got=false;const tp=TOP(cd)+'/s';const h=(tpc,p)=>{if(tpc===tp&&p.length){got=true}};c.on('message',h);c.subscribe(tp,()=>setTimeout(()=>{c.removeListener('message',h);c.unsubscribe(tp);res(got)},1200))});
       if(taken)continue;
-      client=c;code=cd;mode='host';members=[{id:me,name:myName,pid:'',av:P.eq.avatar,t:Date.now()}];lobby={host:me,bots:0,mode:pickMode,diff:pickDiff,special:pickSpecial,members,game:null};
+      client=c;code=cd;mode='host';members=[{id:me,name:myName,pid:'',av:P.eq.avatar,t:Date.now()}];lobby={host:me,bots:0,mode:pickMode,diff:pickDiff,special:pickSpecial,startN:pickStart,pub:false,members,game:null};
       c.subscribe(TOP(code)+'/h',{qos:1});
       c.on('message',(tp,p)=>{if(tp!==TOP(code)+'/h')return;let m;try{m=JSON.parse(p.toString())}catch(e){return}onHostMsg(m)});
       c.on('connect',()=>{c.subscribe(TOP(code)+'/h',{qos:1});broadcast()});
@@ -699,27 +727,30 @@ function renderLobby(){
   $('l-mode').innerHTML=btnRow(MODES,lobby.mode||'classic','m','m_');
   $('l-diff').innerHTML=btnRow(DIFFS,lobby.diff||'normal','d','d_');
   $('l-sp').textContent='⭐ '+t('special')+': '+t(lobby.special?'on':'off');
+  $('st-n').textContent=lobby.startN||7;$('st-r').value=lobby.startN||7;
+  $('l-vis').innerHTML=`<button data-v="0" class="${lobby.pub?'':'on'}">${esc(t('privL'))}</button><button data-v="1" class="${lobby.pub?'on':''}">${esc(t('pubL'))}</button>`;$('l-visd').textContent=t(lobby.pub?'pubD':'privD');
   $('bot-n').textContent=lobby.bots||0;$('l-host').style.display=host?'':'none';$('b-start').style.display=host?'':'none';
   $('l-wait').textContent=(host?t('needTwo'):t('waitHost'))+' '+t('modeIs',{m:t('m_'+(lobby.mode||'classic'))});
   $('b-start').disabled=members.length+(lobby.bots||0)<2}
 function setBots(n){if(!lobby||lobby.host!==me)return;lobby.bots=Math.max(0,Math.min(30,n));hostUpdate()}
 function startOnline(){
   const ps=members.map(m=>({id:m.id,name:m.name,av:m.av}));for(let i=0;i<(lobby.bots||0);i++)ps.push(mkBot(i,lobby.bots));
-  lastSeen=null;state=deal(ps,lobby.mode||'classic',lobby.diff||'normal',!!lobby.special);lobby.game=state;hostUpdate()}
+  lastSeen=null;state=deal(ps,lobby.mode||'classic',lobby.diff||'normal',!!lobby.special,lobby.startN||7);lobby.game=state;hostUpdate()}
 const DIFFS=['mudah','normal','sulit'];let pickDiff=ls.get('ks_diff')||'normal';if(!DIFFS.includes(pickDiff))pickDiff='normal';
-let pickSpecial=ls.get('ks_sp')==='1';
+let pickSpecial=ls.get('ks_sp')==='1',pickStart=Math.max(1,Math.min(100,+ls.get('ks_start')||7));
 let pickMode=ls.get('ks_mode')||'classic';if(!MODES.includes(pickMode))pickMode='classic';
 const BOTN=[['Budi','🤖'],['Sari','🦊'],['Joko','🐸'],['Rina','🐱'],['Dodi','🐼'],['Maya','🦄'],['Tono','🦁'],['Lala','🐰'],['Ucok','🐯'],['Nina','🐧']];
 const mkBot=(i,n)=>{const [nm,av]=BOTN[i%BOTN.length];return {id:'bot'+i,name:nm+(i>=BOTN.length?' '+(Math.floor(i/BOTN.length)+1):''),bot:true,av}};
 function startLocal(){
   stopAll();lobby=null;mode='local';code=null;
-  openModal(`<h2>${esc(t('vsBotTitle'))}</h2><div class="modes" id="lmode">${btnRow(MODES,pickMode,'m','m_')}</div><p class="small" id="mdesc">${esc(t('md_'+pickMode))}</p><p class="small">${esc(t('botDiff'))}</p><div class="modes" id="ldiff">${btnRow(DIFFS,pickDiff,'d','d_')}</div><button class="alt" id="lsp" style="justify-self:center">⭐ ${esc(t('special'))}: <b id="lspv">${esc(t(pickSpecial?'on':'off'))}</b></button><p class="small">${esc(t('md_special'))}</p><p>${esc(t('howManyBots'))}</p><div class="cnt"><button class="alt" id="lm">−</button><b id="ln">3</b><button class="alt" id="lp">+</button></div><button id="lgo">${esc(t('start'))}</button><button class="alt" id="lx">${esc(t('cancel'))}</button>`);
+  openModal(`<h2>${esc(t('vsBotTitle'))}</h2><div class="modes" id="lmode">${btnRow(MODES,pickMode,'m','m_')}</div><p class="small" id="mdesc">${esc(t('md_'+pickMode))}</p><p class="small">${esc(t('botDiff'))}</p><div class="modes" id="ldiff">${btnRow(DIFFS,pickDiff,'d','d_')}</div><button class="alt" id="lsp" style="justify-self:center">⭐ ${esc(t('special'))}: <b id="lspv">${esc(t(pickSpecial?'on':'off'))}</b></button><p class="small">${esc(t('md_special'))}</p><p class="small">${esc(t('startCards'))}</p><div class="cnt"><button class="alt" id="sm">−</button><b id="sn">${pickStart}</b><button class="alt" id="sp">+</button></div><input type="range" id="sr" min="1" max="100" value="${pickStart}" aria-label="${esc(t('startCards'))}"><p>${esc(t('howManyBots'))}</p><div class="cnt"><button class="alt" id="lm">−</button><b id="ln">3</b><button class="alt" id="lp">+</button></div><button id="lgo">${esc(t('start'))}</button><button class="alt" id="lx">${esc(t('cancel'))}</button>`);
   let n=3;$('lm').onclick=()=>{n=Math.max(1,n-1);$('ln').textContent=n};$('lp').onclick=()=>{n=Math.min(30,n+1);$('ln').textContent=n};
   $('lx').onclick=closeModal;
+  const setS=v=>{pickStart=Math.max(1,Math.min(100,v));ls.set('ks_start',pickStart);$('sn').textContent=pickStart;$('sr').value=pickStart};$('sm').onclick=()=>setS(pickStart-1);$('sp').onclick=()=>setS(pickStart+1);$('sr').oninput=e=>setS(+e.target.value);
   $('lsp').onclick=()=>{pickSpecial=!pickSpecial;ls.set('ks_sp',pickSpecial?'1':'0');$('lspv').textContent=t(pickSpecial?'on':'off')};
   $('ldiff').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;pickDiff=b.dataset.d;ls.set('ks_diff',pickDiff);$('ldiff').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
   $('lmode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;pickMode=b.dataset.m;ls.set('ks_mode',pickMode);$('lmode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('mdesc').textContent=t('md_'+pickMode)};
-  $('lgo').onclick=()=>{closeModal();const ps=[{id:me,name:myName,av:P.eq.avatar}];for(let i=0;i<n;i++)ps.push(mkBot(i,n));lastSeen=null;state=deal(ps,pickMode,pickDiff,pickSpecial);show('s-game');render();snd.wild()}}
+  $('lgo').onclick=()=>{closeModal();const ps=[{id:me,name:myName,av:P.eq.avatar}];for(let i=0;i<n;i++)ps.push(mkBot(i,n));lastSeen=null;state=deal(ps,pickMode,pickDiff,pickSpecial,pickStart);show('s-game');render();snd.wild()}}
 
 /* ---------- tampilan game ---------- */
 function logText(log){if(typeof log==='string')return log;
@@ -757,7 +788,7 @@ function render(){
   if(s.status==='over'){const host=mode==='local'||mode==='host';
     const stand=[...(s.ranks||[]).map((r,k)=>[MED[k]||'#'+(k+1),r,t('rankLbl',{k:k+1})]),...(s.outs||[]).slice().reverse().map(r=>['💀',r,t('outLbl')])];
     openModal(`<h2 style="font-size:30px;color:var(--acc)">🏆 ${esc(t('standings'))}</h2><div class="podium">${stand.map(([m,r,l],k)=>`<div class="pr ${r.id===me?'me':''} k${k}"><b>${m}</b><span>${esc(r.name)}</span><small>${esc(l)}</small></div>`).join('')}</div>${lastReward?`<div class="rw">${esc(t('reward',{k:lastReward.c}))}</div>`:''}<p>⏱ ${esc(t('playTime',{t:fmtTime((s.ended||Date.now())-(s.started||Date.now()))}))}</p>${host?`<button id="again">${esc(t('again'))}</button>`:`<p class="small">${esc(t('waitHostShort'))}</p>`}<button class="alt" id="home">${esc(t('toMenu'))}</button>`,'over');
-    if($('again'))$('again').onclick=()=>{closeModal();const ps=(lastPlayers&&lastPlayers.length)?lastPlayers.slice():state.players.slice();lastSeen=null;state=deal(ps,state.mode,state.diff,state.special);if(mode==='local')render();else{lobby.game=state;hostUpdate()}};
+    if($('again'))$('again').onclick=()=>{closeModal();const ps=(lastPlayers&&lastPlayers.length)?lastPlayers.slice():state.players.slice();lastSeen=null;state=deal(ps,state.mode,state.diff,state.special,state.startN||7);if(mode==='local')render();else{lobby.game=state;hostUpdate()}};
     $('home').onclick=()=>{closeModal();leave()};}
   else if($('modal').dataset.kind==='over')closeModal();
   scheduleBot()}
@@ -778,7 +809,7 @@ function effects(p,s){
     if(who.bot&&('SXRYJMFQVGTDCZ'.includes(v))&&Math.random()<.45)setTimeout(()=>showEmote(who.id,['😈','😂','😎','🔥'][Math.random()*4|0]),900);
     const BIG={J:'+16!!!!!',M:'+32!!!!!!',F:'+4!!',Q:'+4!!',V:'⇄ +4!!',G:'+6!!!',T:'+10!!!!',D:'+2!',H:'+2!',E:'+1',K:'+5!!'};
     const multi=Array.isArray(s.log)&&s.log[0]?.[0]==='l_multi'?s.log[0][1].k:0;
-    const ann=multi?t('v_combo',{k:multi}):AMT[v]?t('v_plus',{k:s.pend>AMT[v]?s.pend:AMT[v]}):v==='S'?t('v_skip'):v==='X'?t('v_skipall'):v==='R'?t('v_rev'):v==='P'?t('v_flip'):v==='U'?t('v_drop'):v==='Y'?t('v_swap'):c[0]==='w'?t('v_color',{c:colName(s.color)}):'';
+    const ann=multi?t('v_combo',{k:multi}):AMT[v]?t('v_plus',{k:s.pend>AMT[v]?s.pend:AMT[v]}):v==='S'?t('v_skip'):v==='X'?t('v_skipall'):v==='R'?t('v_rev'):v==='P'?t('v_flip'):v==='U'?t('v_drop'):v==='Y'?t('v_swap'):v==='N'?t('v_bomb'):c[0]==='w'?t('v_color',{c:colName(s.color)}):'';
     if(ann)setTimeout(()=>say(ann),250);
     setTimeout(()=>{if(multi){banner(t('b_combo',{k:multi}),'#ffd23f');snd.combo(multi)}
       else if(BIG[v]){banner(s.pend>AMT[v]?'+'+s.pend+'!!!':BIG[v],'#ffd23f');snd.plus();if(AMT[v]>=2)shake()}
@@ -786,7 +817,7 @@ function effects(p,s){
       else if(v==='A'){banner(t('b_discard'));snd.wild()}else if(v==='C'){banner(t('b_roulette'));snd.wild();shake()}else if(v==='Z'){banner(t('b_drawcol'));snd.plus();shake()}
       else if(v==='P'){banner(t('b_flip'),'#e84fa8');snd.rev();shake()}
       else if(p.mode==='nm'&&v==='7'){banner(t('b_swap'));snd.rev()}else if(p.mode==='nm'&&v==='0'){banner(t('b_rotate'));snd.rev()}
-      else if(v==='L'){banner(t('b_peek'),'#7fe7ff');snd.wild()}else if(v==='Y'){banner(t('b_swapc'),'#ff9de2');snd.rev();shake()}else if(v==='B'){banner(t('b_give'),'#9dffb0');snd.wild()}else if(v==='U'){banner(t('b_drop'),'#ff9de2');snd.combo(5);shake()}
+      else if(v==='L'){banner(t('b_peek'),'#7fe7ff');snd.wild()}else if(v==='Y'){banner(t('b_swapc'),'#ff9de2');snd.rev();shake()}else if(v==='B'){banner(t('b_give'),'#9dffb0');snd.wild()}else if(v==='U'){banner(t('b_drop'),'#ff9de2');snd.combo(5);shake()}else if(v==='N'){banner(t('b_bomb'),'#ff7b00');snd.boom();shake();setTimeout(shake,250);document.body.classList.add('flash');setTimeout(()=>document.body.classList.remove('flash'),500)}
       else if(v==='W'){banner(colName(s.color).toUpperCase()+'!',`var(--${s.color})`);snd.wild()}
       p.players.forEach(q=>{if(!s.hands[q.id]&&(s.outs||[]).some(o=>o.id===q.id)){setTimeout(()=>{banner(q.id===me?t('b_youout'):t('b_out',{n:q.name}),'#e53935');snd.lose();say((q.id===me?'':q.name+', ')+t('v_out'))},700)}});
       if(s.hands[who.id]?.length===1&&s.status==='play'&&who.id!==me){setTimeout(()=>{banner(who.name+' '+t('satu'),'#ff5252');snd.satu();say(who.name+', '+t('v_satu'));shake()},700)}},300+k*60);
@@ -872,7 +903,7 @@ $('b-name').onclick=()=>{const v=$('nm').value.trim();if(!v){$('nm').focus();ret
   const hh=location.hash.slice(1).toUpperCase();if(p2pReady()&&/^[A-Z0-9]{6}$/.test(hh))joinLobby(hh)};
 $('nm').onkeydown=e=>{if(e.key==='Enter')$('b-name').click()};
 $('b-rename').onclick=()=>show('s-name');
-$('b-create').onclick=createLobby;
+$('b-create').onclick=createLobby;$('b-browse').onclick=browsePublic;
 $('b-join').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.length===6)joinLobby(c);else toast(t('e_code'))};
 $('b-bot').onclick=startLocal;
 $('b-inv').onclick=()=>{const link=location.href.split('#')[0]+'#'+code;$('inv-link').value=link;$('inv-box').style.display='grid';try{navigator.clipboard.writeText(link).then(()=>$('b-copy').textContent=t('copied'),()=>{})}catch(e){}};
@@ -883,7 +914,11 @@ $('l-diff').onclick=e=>{const b=e.target.closest('[data-d]');if(!b||mode!=='host
 $('l-mode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||mode!=='host')return;lobby.mode=b.dataset.m;hostUpdate()};
 $('b-leave').onclick=leave;
 $('l-sp').onclick=()=>{if(mode!=='host')return;lobby.special=!lobby.special;hostUpdate()};
-addEventListener('pagehide',()=>{try{if(mode==='host'&&client)client.publish(TOP(code)+'/s','',{qos:0,retain:true})}catch(e){}});
+const setStart=v=>{if(mode!=='host')return;lobby.startN=Math.max(1,Math.min(100,v));hostUpdate()};
+$('st-m').onclick=()=>setStart((lobby?.startN||7)-1);$('st-p').onclick=()=>setStart((lobby?.startN||7)+1);
+$('st-r').oninput=e=>{if(mode!=='host')return;lobby.startN=+e.target.value;$('st-n').textContent=lobby.startN};$('st-r').onchange=e=>setStart(+e.target.value);
+$('l-vis').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||mode!=='host')return;lobby.pub=b.dataset.v==='1';hostUpdate()};
+addEventListener('pagehide',()=>{try{if(mode==='host'&&client){client.publish(TOP(code)+'/s','',{qos:0,retain:true});client.publish(PUBT+code,'',{qos:0,retain:true})}}catch(e){}});
 applyLook();applyLang();micUI();
 if(myName)goHome();
 }
